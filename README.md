@@ -14,7 +14,7 @@
 | 1 | RVCE26BCY056 | Janit Takkar | CY |
 | 2 | RVCE26BCS389 | Aditya Sarawgi | CS |
 | 3 | RVCE26BTE066 | HarisKumar | ET |
-| 4 | RVCE26BEE066 | Vibhav Vankadari | EE |
+| 4 | RVCE26BEE038 | Vibhav Vankadari | EE |
 
 **Faculty Mentor:** Dr. Chandrakumar R · **Chief Faculty Mentor:** Prof. Keshavmurthy Y C
 
