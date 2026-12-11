@@ -1,43 +1,113 @@
-# SONIC — Milestone 3: browser filter engine
+# SONIC — Smart Selective Noise Cancellation Headphones
 
-This milestone ports the three Butterworth filter profiles from the supplied `profiles.py`
-into browser-compatible IIR filters.
+**Theme:** Robotics and Automation
+**Experiential Learning Project, RV College of Engineering, Bengaluru — ACY 2026-27, Semester I**
 
-## Exact profile design
+🔗 **Live website:** [https://sonic-website.onrender.com/](https://sonic-website.onrender.com/)
+📂 **Repository:** [https://github.com/janittakkar007/sonic-website](https://github.com/janittakkar007/sonic-website)
+🎥 **Demo video:** [Watch on Google Drive](https://drive.google.com/file/d/1-rp84cwlMJbU1vyRtCzNQAQ5lp_IFbaI/view)
 
-- Quiet: 10th-order high-pass at 250 Hz, gain 1.00
-- Speech/Crowd: 8th-order Butterworth band-stop from 200 to 5000 Hz, gain 0.15
-- Noise: 10th-order high-pass at 2500 Hz, gain 0.05
-- Design sample rate: 16,000 Hz
+## Team
 
-The coefficient arrays in `audio/filters.js` were generated using SciPy's Butterworth design.
-The engine checks that the browser AudioContext actually runs at 16 kHz before enabling the
-filter chain. If the browser cannot provide that rate, it stops and displays an error rather
-than applying incorrectly scaled filters.
+| SL. No. | USN | Name | Program |
+|---|---|---|---|
+| 1 | RVCE26BCY056 | Janit Takkar | CY |
+| 2 | RVCE26BCS389 | Aditya Sarawgi | CS |
+| 3 | RVCE26BTE066 | HarisKumar | ET |
+| 4 | RVCE26BEE066 | Vibhav Vankadari | EE |
 
-## Run locally
+**Faculty Mentor:** Dr. Chandrakumar R · **Chief Faculty Mentor:** Prof. Keshavmurthy Y C
 
-```bash
-python -m http.server 8000
+## Overview
+
+Conventional noise-cancelling headphones apply one fixed filter everywhere, treating a busy road, a library, and a café the same way — often cancelling important sounds like announcements and alarms. SONIC recognizes the type of sound around the wearer and automatically applies a suitable filter, keeping warnings audible while removing background noise.
+
+**Problem it solves:**
+- A commuter misses a station announcement cancelled along with train noise.
+- A student in a library can't tell if the room is quiet or others are disturbed.
+- A person working from home misses a doorbell or emergency alert.
+
+## Objectives
+
+**Primary**
+1. Classify the environment in real time as **Quiet**, **Speech/Crowd**, or **Noise**, and apply a matching filter. *(Phase II — achieved)*
+2. Amplify emergency sounds (sirens, alarms, horns, announcements) so critical warnings stay audible. *(Phase III)*
+
+**Secondary**
+- Dedicated project website. *(Phase III)*
+- Waveform view of captured noise, alongside spectral (PSD) views. *(Phase III)*
+- Fine-tune YAMNet on local recordings; replace the loudness gate with Voice Activity Detection (VAD); maintain a live dashboard and event log. *(Planned next steps)*
+
+## System Pipeline
+
+```
+1. Microphone input (continuous ambient capture)
+2. Own-voice gate (pauses classification while user speaks) → [planned: VAD]
+3. YAMNet classification (521 classes, separate thread) → [planned: fine-tuned YAMNet]
+4. Manual mapping to 3 buckets (MANUAL_MAP, 30+ classes)
+5. Smoothing (switch only after 3 consecutive matches) → logs to CSV + live dashboard
+6. Filter profile applied via SciPy: Quiet | Speech/Crowd | Noise → [Phase III: emergency sound amplifier]
+7. Earphone output (latency reported under 150 ms) → [planned: active noise cancellation hardware]
 ```
 
-Open http://localhost:8000.
+## Filter Profiles
 
-## Test sequence
+| Mode | Behavior |
+|---|---|
+| **Quiet** | Passes audio unchanged |
+| **Speech/Crowd** | Suppresses upper bands, keeps the speech range intact |
+| **Noise** | Removes content below 2,500 Hz, output volume set to 5% |
 
-1. Connect your USB microphone.
-2. Keep the output-level slider at 0%.
-3. Click Enable microphone and allow permission.
-4. Select Quiet, Speech/Crowd, then Noise. The input meter should continue moving.
-5. To test audible output, use headphones, set a low output level, then click Enable filtered audio.
-6. Mute filtered audio before changing setup or removing headphones.
-7. Click Stop microphone to release the microphone.
+## What's New in Phase III
 
-## Safety and limitations
+- **Emergency sound amplifier** — boosts sirens, alarms, horns, and announcements with smooth, limiter-protected gain; switching is classifier-driven.
+- **New project website** — a static front end (this site) served by a Node.js service that also exposes the profile API.
+- **Waveform visualization** — the live dashboard now plots the incoming waveform alongside a reduced-amplitude output waveform, in addition to spectral (PSD) views.
+- Fine-tuning YAMNet, VAD, and ANC hardware were **planned but not completed** in Phase III — they remain next steps.
 
-- Microphone audio is processed locally in the browser; this app does not upload or save it.
-- Output is disconnected/muted by default. Output is capped at 15% in this prototype.
-- Use headphones to avoid acoustic feedback. Start at a low level.
-- This is experimental frequency-selective filtering, not active noise cancellation or hearing
-  protection. It cannot guarantee that alarms, horns, speech, or other important sounds remain audible.
-- Automatic switching is not active yet; YAMNet is the next milestone.
+## Tools & Techniques
+
+| Tool | Purpose |
+|---|---|
+| Python, TensorFlow (YAMNet) | Pipeline code and pretrained audio classification |
+| sounddevice, SciPy | Real-time audio capture/playback; filter design |
+| Browser dashboard / website | Live monitoring, manual override, public presentation |
+| GitHub Pages | Hosting |
+| Waveform & PSD plotting | Before/after analysis of filtering |
+
+**Techniques:** transfer learning from a pretrained model; manual label mapping (`MANUAL_MAP`) to correct unreliable YAMNet outputs; temporal smoothing and own-voice gating to prevent filter flicker; PSD and waveform analysis to validate each filter profile.
+
+## Results
+
+Tested live across five environments:
+
+| Environment | Sound tested | Mode assigned |
+|---|---|---|
+| Quiet | Knock | Quiet |
+| Noise | Mess (dining area) | Noise |
+| Speech/Crowd | Speech | Speech/Crowd |
+| Noise | Construction | Noise |
+| Noise | Traffic | Noise |
+
+- In the **Speech/Crowd** profile, the filtered PSD curve stays close to the original across the speech range (~300 Hz–3 kHz) and drops sharply above 3 kHz.
+- Both **Noise** tests show reduced power across the spectrum, most pronounced at low frequencies.
+- YAMNet's raw labels were unreliable on their own (e.g., traffic labelled as music, speech as noise) — addressed via manual mapping, smoothing, and threading.
+- Software filtering alone cannot physically block low-frequency noise (e.g., fans) — motivating future ANC hardware work.
+
+## Repo / Site Structure Note
+
+This website is the Phase III rebuild of the original Phase II project page — a static front end backed by a Node.js service exposing the filter-profile API.
+
+## References
+
+1. J. F. Gemmeke et al., "Audio Set: An ontology and human-labeled dataset for audio events," *ICASSP*, 2017.
+2. M. Plakal and D. Ellis, "YAMNet," TensorFlow Models repository, Google, 2020.
+3. B. Veluri et al., "Semantic Hearing: Programming Acoustic Scenes with Binaural Hearables," *UIST*, 2023.
+4. S. Sudarsan et al., "HiSSNet: Sound Event Detection and Speaker Identification via Hierarchical Prototypical Networks for Low-Resource Headphones," arXiv:2303.07538, 2023.
+5. Y. Song, Y. Gong, S. M. Kuo, "A Robust Hybrid Feedback Active Noise Cancellation Headset," *IEEE Trans. Speech Audio Process.*, 2005.
+6. I. J. Tashev and S. Mirsamadi, "DNN-Based Causal Voice Activity Detector," *ITA*, 2016.
+7. J. Z. Huang, E. Hicks, S. Jain, "Sona: Real-Time Multi-Target Sound Attenuation for Noise Sensitivity," arXiv:2604.00447, 2026.
+8. "Aurchestra: Fine-Grained, Real-Time Soundscape Control on Resource-Constrained Hearables," arXiv:2603.00395, 2026.
+
+---
+*A working software prototype (Phase II) extended with an emergency sound amplifier, waveform visualization, and a new website (Phase III). Publication/patent status: starting stage of a research paper.*
